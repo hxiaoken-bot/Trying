@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Summer 的待办清单</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      color: #243047;
+      background: linear-gradient(135deg, #ffe8c8 0%, #ffd6e7 45%, #d9ecff 100%);
+    }
+
+    .todo-card {
+      width: min(100%, 520px);
+      padding: 32px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 24px 70px rgba(72, 59, 124, 0.22);
+      backdrop-filter: blur(12px);
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      text-align: center;
+      font-size: clamp(2rem, 6vw, 3rem);
+      color: #ff7a59;
+      letter-spacing: 1px;
+    }
+
+    .todo-form {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    #todo-input {
+      flex: 1;
+      min-width: 0;
+      padding: 14px 16px;
+      border: 2px solid #ffd0bc;
+      border-radius: 16px;
+      font-size: 1rem;
+      color: #243047;
+      background: #fffaf7;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #todo-input:focus {
+      border-color: #ff9b73;
+      box-shadow: 0 0 0 4px rgba(255, 155, 115, 0.18);
+    }
+
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 0 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff8a5b, #ff5f7e);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 12px 24px rgba(255, 111, 101, 0.28);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(255, 111, 101, 0.34);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(112, 91, 133, 0.1);
+    }
+
+    .todo-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .todo-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #ff7a59;
+      cursor: pointer;
+    }
+
+    .todo-text {
+      flex: 1;
+      line-height: 1.5;
+      word-break: break-word;
+      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+    }
+
+    .todo-item.completed .todo-text {
+      color: #9aa3b5;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #ff8a5b;
+    }
+
+    .empty-tip {
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+      color: #7a8499;
+      border: 2px dashed #ffd0bc;
+      border-radius: 16px;
+      background: rgba(255, 250, 247, 0.72);
+    }
+
+    @media (max-width: 520px) {
+      .todo-card {
+        padding: 24px;
+      }
+
+      .todo-form {
+        flex-direction: column;
+      }
+
+      button {
+        min-height: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="todo-card">
+    <h1>Summer 的待办清单</h1>
+
+    <form class="todo-form" id="todo-form">
+      <input id="todo-input" type="text" placeholder="输入新的待办事项..." autocomplete="off" aria-label="新的待办事项">
+      <button type="submit">添加</button>
+    </form>
+
+    <p class="empty-tip" id="empty-tip">还没有待办事项，先添加一条吧 ☀️</p>
+    <ul id="todo-list" aria-live="polite"></ul>
+  </main>
+
+  <script>
+    const form = document.querySelector('#todo-form');
+    const input = document.querySelector('#todo-input');
+    const list = document.querySelector('#todo-list');
+    const emptyTip = document.querySelector('#empty-tip');
+
+    function updateEmptyTip() {
+      emptyTip.hidden = list.children.length > 0;
+    }
+
+    function createTodoItem(text) {
+      const item = document.createElement('li');
+      item.className = 'todo-item';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.setAttribute('aria-label', `完成待办：${text}`);
+
+      const todoText = document.createElement('span');
+      todoText.className = 'todo-text';
+      todoText.textContent = text;
+
+      checkbox.addEventListener('change', () => {
+        item.classList.toggle('completed', checkbox.checked);
+      });
+
+      item.append(checkbox, todoText);
+      return item;
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const text = input.value.trim();
+      if (!text) {
+        input.focus();
+        return;
+      }
+
+      list.appendChild(createTodoItem(text));
+      input.value = '';
+      input.focus();
+      updateEmptyTip();
+    });
+
+    updateEmptyTip();
+  </script>
+</body>
+</html>
